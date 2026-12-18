@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% block title %}Emergency SOS — RaktSetu{% endblock %}
+{% block content %}
+<div class="max-w-lg mx-auto bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-red-200">
+    <span class="inline-block bg-red-100 text-red-700 text-xs font-bold px-3 py-1 rounded-full mb-2">
+        SOS BLOOD REQUEST
+    </span>
+    <h2 class="text-2xl font-bold mb-1">Raise Emergency Request</h2>
+    <p class="text-sm text-slate-500 mb-6">Submit karte hi aas-paas ke compatible donors sort hokar dikhenge.</p>
+
+    <form method="POST" class="space-y-4">
+        {% csrf_token %}
+        <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Patient Name</label>
+            <input type="text" name="patient_name" required class="w-full border rounded-lg px-3 py-2 text-sm">
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Required Blood Group</label>
+                <select name="blood_group" required class="w-full border rounded-lg px-3 py-2 text-sm bg-white">
+                    <option>A+</option><option>A-</option>
+                    <option>B+</option><option>B-</option>
+                    <option>AB+</option><option>AB-</option>
+                    <option>O+</option><option>O-</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Units Needed</label>
+                <input type="number" name="units_needed" value="1" min="1" max="10" required class="w-full border rounded-lg px-3 py-2 text-sm">
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Hospital Name</label>
+                <input type="text" name="hospital_name" required placeholder="e.g. District Hospital" class="w-full border rounded-lg px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Urgency Level</label>
+                <select name="urgency" class="w-full border rounded-lg px-3 py-2 text-sm bg-white">
+                    <option value="critical">Critical SOS</option>
+                    <option value="urgent">Urgent</option>
+                    <option value="normal">Normal</option>
+                </select>
+            </div>
+        </div>
+
+        <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">City</label>
+            <input type="text" name="city" value="{{ profile.city }}" required class="w-full border rounded-lg px-3 py-2 text-sm">
+        </div>
+
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <div class="flex justify-between items-center mb-2">
+                <span class="text-xs font-semibold text-slate-700">Hospital / Patient GPS Location</span>
+                <button type="button" onclick="getReqLocation()" class="text-xs bg-slate-800 text-white px-2.5 py-1 rounded-md hover:bg-slate-700">
+                    Detect GPS
+                </button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <input type="text" id="req-lat" name="latitude" value="{{ profile.latitude|default:'' }}" placeholder="Latitude" class="w-full border rounded-lg px-2 py-1.5 text-xs bg-white">
+                <input type="text" id="req-lon" name="longitude" value="{{ profile.longitude|default:'' }}" placeholder="Longitude" class="w-full border rounded-lg px-2 py-1.5 text-xs bg-white">
+            </div>
+            <p id="req-loc-msg" class="text-xs text-slate-500 mt-1"></p>
+        </div>
+
+        <button type="submit" class="w-full bg-red-600 text-white py-2.5 rounded-xl font-semibold hover:bg-red-700">
+            Broadcast Emergency Request
+        </button>
+    </form>
+</div>
+
+<script>
+function getReqLocation() {
+    const msg = document.getElementById('req-loc-msg');
+    if (!navigator.geolocation) { msg.textContent = "Geolocation supported nahi hai."; return; }
+    msg.textContent = "Location fetch ho rahi hai...";
+    navigator.geolocation.getCurrentPosition(
+        (pos) => {
+            document.getElementById('req-lat').value = pos.coords.latitude.toFixed(6);
+            document.getElementById('req-lon').value = pos.coords.longitude.toFixed(6);
+            msg.textContent = "GPS Coordinates set ho gaye!";
+        },
+        () => { msg.textContent = "Permission denied. Manually coordinates daal sakte hain."; }
+    );
+}
+</script>
+{% endblock %}

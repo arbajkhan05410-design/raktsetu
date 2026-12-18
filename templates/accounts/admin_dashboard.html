@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+{% block title %}Admin Control Panel — RaktSetu{% endblock %}
+{% block content %}
+
+<!-- Clean Heading (Centered, No Box) -->
+<div class="mb-6 text-center">
+    <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight leading-tight">
+        Rakt<span class="text-red-600">Setu</span> Admin Dashboard
+    </h1>
+</div>
+
+<!-- 6 Clickable Live Stat Cards -->
+<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
+    <a href="{% url 'admin_section' 'pending' %}" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-amber-400 hover:shadow-md transition block">
+        <p class="text-xs text-slate-500 font-semibold">Pending Hospitals</p>
+        <p class="text-3xl font-extrabold text-amber-600 mt-1">{{ pending_hospitals|length }}</p>
+    </a>
+    <a href="{% url 'admin_section' 'certificates' %}" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-purple-400 hover:shadow-md transition block">
+        <p class="text-xs text-slate-500 font-semibold">Pending Certificates</p>
+        <p class="text-3xl font-extrabold text-purple-600 mt-1">{{ pending_certificates_count|default:"0" }}</p>
+    </a>
+    <a href="{% url 'admin_section' 'verified' %}" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-emerald-400 hover:shadow-md transition block">
+        <p class="text-xs text-slate-500 font-semibold">Verified Hospitals</p>
+        <p class="text-3xl font-extrabold text-emerald-600 mt-1">{{ verified_hospitals|length }}</p>
+    </a>
+    <a href="{% url 'admin_section' 'donors' %}" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-slate-400 hover:shadow-md transition block">
+        <p class="text-xs text-slate-500 font-semibold">Registered Donors</p>
+        <p class="text-3xl font-extrabold text-slate-900 mt-1">{{ total_donors }}</p>
+    </a>
+    <a href="{% url 'admin_section' 'requesters' %}" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-blue-400 hover:shadow-md transition block">
+        <p class="text-xs text-slate-500 font-semibold">Total Requesters</p>
+        <p class="text-3xl font-extrabold text-blue-600 mt-1">{{ total_requesters }}</p>
+    </a>
+    <a href="{% url 'admin_section' 'completed' %}" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-red-400 hover:shadow-md transition block">
+        <p class="text-xs text-slate-500 font-semibold">Completed Donations</p>
+        <p class="text-3xl font-extrabold text-red-600 mt-1">{{ verified_donations_count }}</p>
+    </a>
+</div>
+
+<!-- Clean Management Directory Cards -->
+<div class="mb-4">
+    <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-500">Manage Records</h2>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+    <!-- 1. Pending Certificate Verifications -->
+    <a href="{% url 'admin_section' 'certificates' %}" class="group bg-white p-6 rounded-3xl border border-purple-200 shadow-sm hover:shadow-md hover:border-purple-400 transition flex flex-col justify-between">
+        <div>
+            <div class="flex justify-between items-center mb-3">
+                <span class="bg-purple-100 text-purple-800 text-xs font-bold px-3 py-1 rounded-full">{{ pending_certificates_count|default:"0" }} Pending</span>
+                <span class="text-xs font-bold text-slate-400 group-hover:text-purple-600 transition">Open &rarr;</span>
+            </div>
+            <h3 class="text-base font-extrabold text-slate-900">Pending Certificate Verifications</h3>
+            <p class="text-xs text-slate-500 mt-1">Review hospital-uploaded donation proof photos and approve PDF certificates.</p>
+        </div>
+    </a>
+
+    <!-- 2. Pending Hospitals -->
+    <a href="{% url 'admin_section' 'pending' %}" class="group bg-white p-6 rounded-3xl border border-amber-200 shadow-sm hover:shadow-md hover:border-amber-400 transition flex flex-col justify-between">
+        <div>
+            <div class="flex justify-between items-center mb-3">
+                <span class="bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1 rounded-full">{{ pending_hospitals|length }} Waiting</span>
+                <span class="text-xs font-bold text-slate-400 group-hover:text-amber-600 transition">Open &rarr;</span>
+            </div>
+            <h3 class="text-base font-extrabold text-slate-900">Pending Hospital Verifications</h3>
+            <p class="text-xs text-slate-500 mt-1">Approve or reject newly registered hospitals.</p>
+        </div>
+    </a>
+
+    <!-- 3. Verified Hospitals -->
+    <a href="{% url 'admin_section' 'verified' %}" class="group bg-white p-6 rounded-3xl border border-emerald-200 shadow-sm hover:shadow-md hover:border-emerald-400 transition flex flex-col justify-between">
+        <div>
+            <div class="flex justify-between items-center mb-3">
+                <span class="bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full">{{ verified_hospitals|length }} Active</span>
+                <span class="text-xs font-bold text-slate-400 group-hover:text-emerald-600 transition">Open &rarr;</span>
+            </div>
+            <h3 class="text-base font-extrabold text-slate-900">Verified Hospitals</h3>
+            <p class="text-xs text-slate-500 mt-1">View active hospitals and manage access.</p>
+        </div>
+    </a>
+
+    <!-- 4. Registered Donors -->
+    <a href="{% url 'admin_section' 'donors' %}" class="group bg-white p-6 rounded-3xl border border-slate-200 shadow-sm hover:shadow-md hover:border-red-300 transition flex flex-col justify-between">
+        <div>
+            <div class="flex justify-between items-center mb-3">
+                <span class="bg-red-100 text-red-700 text-xs font-bold px-3 py-1 rounded-full">{{ total_donors }} Donors</span>
+                <span class="text-xs font-bold text-slate-400 group-hover:text-red-600 transition">Open &rarr;</span>
+            </div>
+            <h3 class="text-base font-extrabold text-slate-900">Registered Donors Directory</h3>
+            <p class="text-xs text-slate-500 mt-1">Check blood groups, donation counts &amp; cooldowns.</p>
+        </div>
+    </a>
+
+    <!-- 5. Registered Requesters -->
+    <a href="{% url 'admin_section' 'requesters' %}" class="group bg-white p-6 rounded-3xl border border-blue-200 shadow-sm hover:shadow-md hover:border-blue-400 transition flex flex-col justify-between">
+        <div>
+            <div class="flex justify-between items-center mb-3">
+                <span class="bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1 rounded-full">{{ total_requesters }} Requesters</span>
+                <span class="text-xs font-bold text-slate-400 group-hover:text-blue-600 transition">Open &rarr;</span>
+            </div>
+            <h3 class="text-base font-extrabold text-slate-900">Registered Requesters List</h3>
+            <p class="text-xs text-slate-500 mt-1">Browse registered patients and raised requests.</p>
+        </div>
+    </a>
+
+    <!-- 6. Completed Donations -->
+    <a href="{% url 'admin_section' 'completed' %}" class="group bg-white p-6 rounded-3xl border border-emerald-200 shadow-sm hover:shadow-md hover:border-emerald-400 transition flex flex-col justify-between">
+        <div>
+            <div class="flex justify-between items-center mb-3">
+                <span class="bg-emerald-600 text-white text-xs font-bold px-3 py-1 rounded-full">{{ verified_donations_count }} Completed</span>
+                <span class="text-xs font-bold text-slate-400 group-hover:text-emerald-600 transition">Open &rarr;</span>
+            </div>
+            <h3 class="text-base font-extrabold text-slate-900">Completed &amp; Verified Donations</h3>
+            <p class="text-xs text-slate-500 mt-1">View verified history and download PDF certificates.</p>
+        </div>
+    </a>
+
+    <!-- 7. Emergency Blood Requests -->
+    <a href="{% url 'admin_section' 'emergency' %}" class="group bg-white p-6 rounded-3xl border border-red-200 shadow-sm hover:shadow-md hover:border-red-400 transition flex flex-col justify-between">
+        <div>
+            <div class="flex justify-between items-center mb-3">
+                <span class="bg-red-600 text-white text-xs font-bold px-3 py-1 rounded-full">{{ emergency_requests|length }} Emergency</span>
+                <span class="text-xs font-bold text-slate-400 group-hover:text-red-600 transition">Open &rarr;</span>
+            </div>
+            <h3 class="text-base font-extrabold text-slate-900">Emergency Blood Requests</h3>
+            <p class="text-xs text-slate-500 mt-1">Track Critical &amp; Urgent SOS blood requests.</p>
+        </div>
+    </a>
+
+    <!-- 8. Normal Blood Requests -->
+    <a href="{% url 'admin_section' 'normal' %}" class="group bg-white p-6 rounded-3xl border border-slate-200 shadow-sm hover:shadow-md hover:border-slate-400 transition flex flex-col justify-between">
+        <div>
+            <div class="flex justify-between items-center mb-3">
+                <span class="bg-slate-100 text-slate-800 text-xs font-bold px-3 py-1 rounded-full">{{ normal_requests|length }} Normal</span>
+                <span class="text-xs font-bold text-slate-400 group-hover:text-slate-800 transition">Open &rarr;</span>
+            </div>
+            <h3 class="text-base font-extrabold text-slate-900">Normal Blood Requests</h3>
+            <p class="text-xs text-slate-500 mt-1">View standard scheduled blood requests.</p>
+        </div>
+    </a>
+</div>
+{% endblock %}

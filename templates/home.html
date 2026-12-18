@@ -1,0 +1,177 @@
+{% extends 'base.html' %}
+{% block title %}RaktSetu — Hyperlocal Emergency Blood Network{% endblock %}
+{% block content %}
+
+<!-- Compact Professional Hero Header -->
+<section class="text-center max-w-3xl mx-auto mb-8">
+    <div class="inline-flex items-center gap-2 bg-red-50 border border-red-200/80 text-red-700 text-[11px] font-bold uppercase tracking-widest px-3.5 py-1.5 rounded-full mb-4">
+        <span class="relative flex h-2 w-2">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-red-600"></span>
+        </span>
+        Hyperlocal Emergency Blood Network
+    </div>
+
+    <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
+        Be the Bridge. <span class="text-red-600">Save a Life</span>
+    </h1>
+
+    <p class="text-slate-600 text-sm sm:text-base mt-3 max-w-2xl mx-auto leading-relaxed">
+        Instant blood group matching, live hospital stock updates, and trusted emergency support across your city.
+    </p>
+</section>
+
+<!-- SECTION 1: BLOOD STOCK SEARCH BAR + LIVE MAP -->
+<section class="grid grid-cols-1 md:grid-cols-12 gap-5 mb-8">
+    <!-- Blood Stock Search Bar (Left 8 Columns) -->
+    <div class="md:col-span-8 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex flex-col justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-red-50 text-red-600 flex items-center justify-center">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/></svg>
+                </div>
+                <div>
+                    <h2 class="text-base font-extrabold text-slate-900">Blood Stock Search</h2>
+                    <p class="text-xs text-slate-500">Check live blood unit availability across verified hospitals</p>
+                </div>
+            </div>
+            <a href="{% url 'blood_stock_list' %}" class="text-xs font-bold text-red-600 hover:underline">
+                View All Stock &rarr;
+            </a>
+        </div>
+
+        <form method="GET" action="{% url 'blood_stock_list' %}" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+            <div class="sm:col-span-4">
+                <select name="blood_group" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-red-500 focus:bg-white">
+                    <option value="">All Blood Groups</option>
+                    <option value="A+">A+</option>
+                    <option value="A-">A-</option>
+                    <option value="B+">B+</option>
+                    <option value="B-">B-</option>
+                    <option value="AB+">AB+</option>
+                    <option value="AB-">AB-</option>
+                    <option value="O+">O+</option>
+                    <option value="O-">O-</option>
+                </select>
+            </div>
+            <div class="sm:col-span-5">
+                <input
+                    type="text"
+                    name="city"
+                    placeholder="Enter City (e.g. Damoh, Bhopal)..."
+                    class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-3 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-red-500 focus:bg-white"
+                >
+            </div>
+            <div class="sm:col-span-3">
+                <button type="submit" class="w-full bg-red-600 hover:bg-red-700 text-white text-sm font-bold py-3 px-4 rounded-xl shadow-sm transition">
+                    Search Stock
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Live Map Card (Right 4 Columns) -->
+    <div class="md:col-span-4 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white p-6 rounded-3xl shadow-sm border border-slate-800 flex flex-col justify-between relative overflow-hidden">
+        <div class="absolute -right-8 -top-8 w-28 h-28 bg-red-600/20 rounded-full blur-2xl pointer-events-none"></div>
+
+        <div class="relative z-10">
+            <div class="flex items-center justify-between mb-3">
+                <div class="w-9 h-9 rounded-xl bg-white/10 text-red-400 flex items-center justify-center">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                </div>
+                <span class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-full">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                    Live Radar
+                </span>
+            </div>
+            <h2 class="text-base font-extrabold text-white">Live Emergency Map</h2>
+            <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                View active emergency blood requests and GPS locations near you.
+            </p>
+        </div>
+
+        <a href="{% url 'active_requests' %}" class="relative z-10 mt-5 inline-flex items-center justify-center gap-2 w-full bg-white hover:bg-slate-100 text-slate-900 text-xs sm:text-sm font-bold py-3 px-4 rounded-xl transition shadow-sm">
+            Open Live Map &rarr;
+        </a>
+    </div>
+</section>
+
+<!-- SECTION 2: TWO PORTAL BOXES (LOGIN AS DONOR & LOGIN AS REQUESTER WITH REGISTER OPTION) -->
+<section class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
+    <!-- Box 1: Login as a Donor -->
+    <div class="bg-white p-7 rounded-3xl border border-slate-200 shadow-sm hover:border-red-200 hover:shadow-md transition flex flex-col justify-between">
+        <div>
+            <div class="flex items-center justify-between mb-5">
+                <div class="w-12 h-12 rounded-2xl bg-red-50 border border-red-100 text-red-600 flex items-center justify-center">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                </div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-red-700 bg-red-50 px-3 py-1 rounded-full">Donor Portal</span>
+            </div>
+
+            <h2 class="text-xl font-extrabold text-slate-900">Login as a Donor</h2>
+            <p class="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
+                You have the power to save a life. View live requests near you, donate safely, and keep your verified records.
+            </p>
+        </div>
+
+        <div class="mt-6 space-y-3">
+            <a href="{% url 'login' %}?type=donor" class="block w-full text-center bg-red-600 hover:bg-red-700 text-white text-sm font-bold py-3.5 rounded-xl shadow-sm transition">
+                Login as a Donor
+            </a>
+
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs sm:text-sm">
+                <span class="text-slate-500 font-medium">Don't have a donor account?</span>
+                <a href="{% url 'register' %}?role=donor" class="font-bold text-red-600 hover:text-red-700 hover:underline">
+                    Register as Donor &rarr;
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Box 2: Login as a Requester -->
+    <div class="bg-white p-7 rounded-3xl border border-slate-200 shadow-sm hover:border-slate-300 hover:shadow-md transition flex flex-col justify-between">
+        <div>
+            <div class="flex items-center justify-between mb-5">
+                <div class="w-12 h-12 rounded-2xl bg-slate-100 border border-slate-200 text-slate-900 flex items-center justify-center">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                </div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-700 bg-slate-100 px-3 py-1 rounded-full">Patient / Requester Portal</span>
+            </div>
+
+            <h2 class="text-xl font-extrabold text-slate-900">Login as a Requester</h2>
+            <p class="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
+                Raise blood requests instantly, find compatible nearby donors, and track responses live.
+            </p>
+        </div>
+
+        <div class="mt-6 space-y-3">
+            <a href="{% url 'login' %}?type=requester" class="block w-full text-center bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold py-3.5 rounded-xl shadow-sm transition">
+                Login as a Requester
+            </a>
+
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs sm:text-sm">
+                <span class="text-slate-500 font-medium">New requester / patient?</span>
+                <a href="{% url 'register' %}?role=requester" class="font-bold text-slate-900 hover:text-red-600 hover:underline">
+                    Register as Requester &rarr;
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Compact Bottom Trust Strip -->
+<section class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
+    <div class="bg-white/80 p-4 rounded-2xl border border-slate-200/80">
+        <p class="text-sm font-extrabold text-slate-900">Admin-Verified Hospitals</p>
+        <p class="text-xs text-slate-500 mt-0.5">100% fraud-free hospital approval</p>
+    </div>
+    <div class="bg-white/80 p-4 rounded-2xl border border-slate-200/80">
+        <p class="text-sm font-extrabold text-slate-900">90-Day Cooldown Guard</p>
+        <p class="text-xs text-slate-500 mt-0.5">Automatic donor health protection</p>
+    </div>
+    <div class="bg-white/80 p-4 rounded-2xl border border-slate-200/80">
+        <p class="text-sm font-extrabold text-slate-900">Official PDF Certificates</p>
+        <p class="text-xs text-slate-500 mt-0.5">Unlocked after hospital verification</p>
+    </div>
+</section>
+{% endblock %}

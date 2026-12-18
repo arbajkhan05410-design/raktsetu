@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}Matched Donors — RaktSetu{% endblock %}
+{% block content %}
+<div class="bg-red-50 border border-red-200 p-5 rounded-2xl mb-6 flex flex-wrap justify-between items-center gap-4">
+    <div>
+        <span class="text-xs font-bold uppercase text-red-600">{{ blood_req.get_urgency_display }}</span>
+        <h1 class="text-2xl font-bold text-slate-900">Matched Donors for {{ blood_req.patient_name }}</h1>
+        <p class="text-sm text-slate-600">{{ blood_req.hospital_name }}, {{ blood_req.city }} &bull; {{ blood_req.units_needed }} Unit(s)</p>
+    </div>
+    <div class="bg-red-600 text-white px-5 py-2 rounded-xl text-center">
+        <span class="block text-xs opacity-90">Needed</span>
+        <span class="text-2xl font-extrabold">{{ blood_req.blood_group }}</span>
+    </div>
+</div>
+
+{% if matched_donors %}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {% for item in matched_donors %}
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-start mb-2">
+                        <h3 class="font-bold text-lg text-slate-900">{{ item.donor.user.username }}</h3>
+                        <span class="bg-red-100 text-red-700 font-bold text-xs px-2.5 py-1 rounded-lg">
+                            {{ item.donor.blood_group }}
+                        </span>
+                    </div>
+                    <p class="text-sm text-slate-600">{{ item.donor.city }}</p>
+                    <p class="text-xs font-semibold text-emerald-700 mt-2">
+                        {% if item.distance != None %}
+                            Distance: {{ item.distance }} km away
+                        {% else %}
+                            Distance: GPS not set
+                        {% endif %}
+                    </p>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-100 flex justify-between items-center">
+                    <span class="text-xs text-slate-500">Phone: <strong class="text-slate-800">{{ item.donor.phone }}</strong></span>
+                    <a href="tel:{{ item.donor.phone }}" class="text-xs bg-slate-900 text-white px-3 py-1.5 rounded-lg hover:bg-slate-700">
+                        Call Now
+                    </a>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="bg-white p-8 rounded-2xl border border-slate-200 text-center">
+        <p class="text-slate-600 font-medium">Abhi koi eligible compatible donor available nahi hai.</p>
+    </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block title %}Verify Certificate {{ cert_id }} — RaktSetu{% endblock %}
+{% block content %}
+
+<div class="max-w-xl mx-auto my-6">
+    {% if is_valid %}
+        <div class="bg-white rounded-3xl border border-emerald-200 shadow-md overflow-hidden">
+            <!-- Verified Banner -->
+            <div class="bg-emerald-600 text-white px-6 py-6 text-center">
+                <div class="w-14 h-14 mx-auto bg-white/20 rounded-full flex items-center justify-center mb-3">
+                    <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                    </svg>
+                </div>
+                <span class="text-[11px] font-extrabold uppercase tracking-widest bg-white/20 px-3 py-1 rounded-full">
+                    Officially Verified
+                </span>
+                <h1 class="text-2xl font-extrabold mt-2">Authentic Donation Certificate</h1>
+                <p class="text-xs text-emerald-100 mt-1">Verified by Hospital &amp; RaktSetu Admin</p>
+            </div>
+
+            <!-- Certificate Details -->
+            <div class="p-6 sm:p-8 space-y-4 text-sm">
+                <div class="flex justify-between items-center py-2.5 border-b border-slate-100">
+                    <span class="text-slate-500 font-semibold">Certificate ID</span>
+                    <span class="font-extrabold text-slate-900 bg-slate-100 px-3 py-1 rounded-lg">{{ cert_id }}</span>
+                </div>
+                <div class="flex justify-between items-center py-2.5 border-b border-slate-100">
+                    <span class="text-slate-500 font-semibold">Donor Name</span>
+                    <span class="font-extrabold text-slate-900">{{ donation.donor.user.username }}</span>
+                </div>
+                <div class="flex justify-between items-center py-2.5 border-b border-slate-100">
+                    <span class="text-slate-500 font-semibold">Blood Group</span>
+                    <span class="bg-red-50 border border-red-200 text-red-700 font-extrabold px-3 py-0.5 rounded-lg">
+                        {{ donation.donor.blood_group|default:donation.request.blood_group }}
+                    </span>
+                </div>
+                <div class="flex justify-between items-center py-2.5 border-b border-slate-100">
+                    <span class="text-slate-500 font-semibold">Hospital</span>
+                    <span class="font-bold text-slate-800 text-right">{{ donation.request.hospital_name }}, {{ donation.request.city }}</span>
+                </div>
+                <div class="flex justify-between items-center py-2.5 border-b border-slate-100">
+                    <span class="text-slate-500 font-semibold">Donation Date</span>
+                    <span class="font-bold text-slate-800">{{ donation.responded_at|date:"d M Y" }}</span>
+                </div>
+
+                {% if donation.proof_photo %}
+                    <div class="pt-3">
+                        <p class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Hospital Donation Proof</p>
+                        <a href="{{ donation.proof_photo.url }}" target="_blank" class="block group">
+                            <img src="{{ donation.proof_photo.url }}" alt="Verified Donation Proof" class="w-full h-48 object-cover rounded-2xl border border-slate-200 group-hover:opacity-95 transition">
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    {% else %}
+        <div class="bg-white rounded-3xl border border-red-200 shadow-md overflow-hidden text-center p-8">
+            <div class="w-14 h-14 mx-auto bg-red-100 text-red-600 rounded-full flex items-center justify-center mb-4">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </div>
+            <span class="text-[11px] font-extrabold uppercase tracking-widest bg-red-100 text-red-700 px-3 py-1 rounded-full">
+                Verification Failed
+            </span>
+            <h1 class="text-2xl font-extrabold text-slate-900 mt-3">Invalid or Unverified Certificate</h1>
+            <p class="text-sm text-slate-500 mt-2">
+                Certificate ID <strong>{{ cert_id }}</strong> does not match any approved donation record in the RaktSetu database.
+            </p>
+            <a href="{% url 'home' %}" class="inline-block mt-6 bg-slate-900 text-white text-xs font-bold px-5 py-2.5 rounded-xl hover:bg-slate-800 transition">
+                Go to Home
+            </a>
+        </div>
+    {% endif %}
+</div>
+
+{% endblock %}

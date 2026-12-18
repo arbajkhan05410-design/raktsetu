@@ -1,0 +1,581 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard — RaktSetu{% endblock %}
+{% block content %}
+
+<!-- TOP PROFILE HEADER -->
+<div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm mb-6 flex flex-wrap justify-between items-center gap-4">
+    <div class="flex items-center gap-4">
+        <div class="w-12 h-12 rounded-2xl flex items-center justify-center font-extrabold text-lg {% if profile.role == 'hospital' %}bg-emerald-50 text-emerald-700 border border-emerald-200{% elif profile.role == 'donor' %}bg-red-50 text-red-600 border border-red-200{% else %}bg-slate-100 text-slate-800 border border-slate-200{% endif %}">
+            {{ user.username|slice:":1"|upper }}
+        </div>
+        <div>
+            <div class="flex items-center gap-2">
+                <span class="text-[11px] uppercase font-extrabold tracking-wider {% if profile.role == 'hospital' %}text-emerald-700 bg-emerald-50 border border-emerald-200{% else %}text-red-700 bg-red-50 border border-red-200{% endif %} px-2.5 py-0.5 rounded-full">
+                    {{ profile.get_role_display }}
+                </span>
+                {% if profile.role == 'hospital' %}
+                    <span class="text-[11px] font-bold text-slate-500">Verified Portal</span>
+                {% endif %}
+            </div>
+            <h1 class="text-2xl font-extrabold text-slate-900 mt-1 leading-tight">{{ user.username }}</h1>
+            <p class="text-xs sm:text-sm text-slate-500">{{ profile.city }} &bull; {{ profile.phone }}</p>
+        </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3">
+        {% if profile.role != 'donor' %}
+            <a href="{% url 'create_request' %}" class="bg-red-600 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold hover:bg-red-700 shadow-sm transition">
+                + Raise SOS
+            </a>
+        {% endif %}
+        {% if profile.blood_group %}
+            <div class="bg-red-50 border border-red-200 px-4 py-1.5 rounded-xl text-center">
+                <span class="block text-[10px] text-red-600 font-bold uppercase">Blood</span>
+                <span class="text-lg font-extrabold text-red-700 leading-none">{{ profile.blood_group }}</span>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- ========================================================= -->
+<!-- 1. HOSPITAL DASHBOARD                                     -->
+<!-- ========================================================= -->
+{% if profile.role == 'hospital' %}
+    <!-- 4 Live Hospital Stat Cards -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <button type="button" onclick="switchHospitalTab('stock')" class="text-left bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-red-300 transition cursor-pointer">
+            <p class="text-xs text-slate-500 font-semibold">Total Units in Stock</p>
+            <p id="totalUnitsCount" class="text-3xl font-extrabold text-red-600 mt-1">0</p>
+        </button>
+        <button type="button" onclick="switchHospitalTab('pending')" class="text-left bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-amber-400 transition cursor-pointer">
+            <p class="text-xs text-slate-500 font-semibold">Pending Verifications</p>
+            <p class="text-3xl font-extrabold text-amber-600 mt-1">{{ pending_verifications|length }}</p>
+        </button>
+        <button type="button" onclick="switchHospitalTab('verified')" class="text-left bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-emerald-400 transition cursor-pointer">
+            <p class="text-xs text-slate-500 font-semibold">Verified Donations</p>
+            <p class="text-3xl font-extrabold text-emerald-600 mt-1">{{ verified_donations|length }}</p>
+        </button>
+        <button type="button" onclick="switchHospitalTab('requests')" class="text-left bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-slate-400 transition cursor-pointer">
+            <p class="text-xs text-slate-500 font-semibold">Hospital SOS Requests</p>
+            <p class="text-3xl font-extrabold text-slate-900 mt-1">{{ my_requests|length }}</p>
+        </button>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="flex flex-wrap gap-2 mb-6 bg-white p-2 rounded-2xl border border-slate-200 shadow-sm">
+        <button type="button" id="tab-btn-stock" onclick="switchHospitalTab('stock')" class="hosp-tab-btn flex-1 sm:flex-none text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl bg-slate-900 text-white transition cursor-pointer">
+            Blood Bank Stock
+        </button>
+        <button type="button" id="tab-btn-pending" onclick="switchHospitalTab('pending')" class="hosp-tab-btn flex-1 sm:flex-none text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 transition cursor-pointer flex items-center justify-center gap-2">
+            Pending Verifications
+            {% if pending_verifications %}
+                <span class="bg-amber-500 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">{{ pending_verifications|length }}</span>
+            {% endif %}
+        </button>
+        <button type="button" id="tab-btn-verified" onclick="switchHospitalTab('verified')" class="hosp-tab-btn flex-1 sm:flex-none text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+            Verified History ({{ verified_donations|length }})
+        </button>
+        <button type="button" id="tab-btn-requests" onclick="switchHospitalTab('requests')" class="hosp-tab-btn flex-1 sm:flex-none text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+            SOS Requests ({{ my_requests|length }})
+        </button>
+    </div>
+
+    <!-- TAB 1: BLOOD BANK INVENTORY -->
+    <div id="tab-panel-stock" class="hosp-tab-panel bg-white p-6 sm:p-7 rounded-3xl border border-slate-200 shadow-sm">
+        <div class="flex flex-wrap justify-between items-center gap-3 mb-6">
+            <div>
+                <h2 class="text-lg font-extrabold text-slate-900">Blood Bank Inventory</h2>
+                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Update available blood units for each group. Changes reflect live on the public Blood Stock page.</p>
+            </div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
+                Live Sync
+            </span>
+        </div>
+
+        <form method="POST" action="{% url 'update_blood_stock' %}">
+            {% csrf_token %}
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+                {% for item in hospital_stocks %}
+                    <div class="p-4 rounded-2xl border transition {% if item.units == 0 %}border-red-200 bg-red-50/40{% else %}border-slate-200 bg-slate-50/70{% endif %}">
+                        <div class="flex justify-between items-center mb-2.5">
+                            <span class="text-lg font-extrabold text-red-600">{{ item.group }}</span>
+                            {% if item.units == 0 %}
+                                <span class="text-[10px] font-bold uppercase text-red-600 bg-red-100 px-2 py-0.5 rounded-full">Empty</span>
+                            {% else %}
+                                <span class="text-[10px] font-bold uppercase text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">In Stock</span>
+                            {% endif %}
+                        </div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Available Units</label>
+                        <input
+                            type="number"
+                            name="units_{{ item.group }}"
+                            value="{{ item.units }}"
+                            min="0"
+                            oninput="recalcTotalUnits()"
+                            class="stock-unit-input w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-base font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-500"
+                        >
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
+                <p class="text-xs text-slate-500">Tip: Keep unit counts updated daily so patients can find accurate stock.</p>
+                <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold px-6 py-3 rounded-xl shadow-sm transition cursor-pointer">
+                    Save Inventory Changes
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- TAB 2: PENDING DONATION VERIFICATIONS -->
+    <div id="tab-panel-pending" class="hosp-tab-panel hidden bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-6 border-b border-slate-100 flex flex-wrap justify-between items-center gap-3">
+            <div>
+                <h2 class="text-lg font-extrabold text-slate-900">Pending Donation Verifications</h2>
+                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Approving a donation unlocks the donor's official PDF certificate and activates their 90-day cooldown.</p>
+            </div>
+            <span class="bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1 rounded-full">
+                {{ pending_verifications|length }} Pending
+            </span>
+        </div>
+
+        {% if pending_verifications %}
+            <div class="divide-y divide-slate-100">
+                {% for item in pending_verifications %}
+                    <div class="p-5 hover:bg-slate-50/70 transition flex flex-wrap justify-between items-center gap-4">
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2">
+                                <span class="font-extrabold text-slate-900 text-base">{{ item.donor.user.username }}</span>
+                                <span class="text-xs font-extrabold bg-red-50 border border-red-200 text-red-700 px-2.5 py-0.5 rounded-lg">
+                                    {{ item.donor.blood_group|default:item.request.blood_group }}
+                                </span>
+                            </div>
+                            <p class="text-xs sm:text-sm text-slate-600">
+                                Patient: <strong class="text-slate-900">{{ item.request.patient_name }}</strong> &bull; {{ item.request.hospital_name }}, {{ item.request.city }}
+                            </p>
+                            <p class="text-xs text-slate-500">Donor Contact: <span class="font-semibold text-slate-700">{{ item.donor.phone }}</span></p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <form method="POST" action="{% url 'verify_donation' item.id %}" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2">
+                                {% csrf_token %}
+                                <input
+                                    type="file"
+                                    name="proof_photo"
+                                    accept="image/*"
+                                    required
+                                    class="text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 border border-slate-200 rounded-xl p-1"
+                                >
+                                <button type="submit" class="bg-emerald-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl hover:bg-emerald-700 shadow-sm transition cursor-pointer">
+                                    Upload &amp; Verify
+                                </button>
+                            </form>
+                            <a href="{% url 'reject_donation' item.id %}" class="bg-red-50 text-red-700 border border-red-200 text-xs font-bold px-4 py-2.5 rounded-xl hover:bg-red-100 transition">
+                                Reject
+                            </a>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="p-12 text-center">
+                <p class="text-sm font-bold text-slate-700">No pending verifications</p>
+                <p class="text-xs text-slate-500 mt-1">All donor submissions have been reviewed.</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- TAB 3: VERIFIED DONATIONS HISTORY -->
+    <div id="tab-panel-verified" class="hosp-tab-panel hidden bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-6 border-b border-slate-100 flex flex-wrap justify-between items-center gap-3">
+            <div>
+                <h2 class="text-lg font-extrabold text-slate-900">Verified Donations History</h2>
+                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Completed donations approved by your hospital.</p>
+            </div>
+            <span class="bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full">
+                {{ verified_donations|length }} Verified
+            </span>
+        </div>
+
+        {% if verified_donations %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 text-[11px] uppercase text-slate-500 border-b border-slate-200">
+                            <th class="py-3.5 px-5">Donor</th>
+                            <th class="py-3.5 px-5">Patient</th>
+                            <th class="py-3.5 px-5">Blood</th>
+                            <th class="py-3.5 px-5">Hospital</th>
+                            <th class="py-3.5 px-5">Status</th>
+                            <th class="py-3.5 px-5 text-right">Certificate</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-sm">
+                        {% for v in verified_donations %}
+                            <tr class="hover:bg-slate-50">
+                                <td class="py-3.5 px-5 font-bold text-slate-900">{{ v.donor.user.username }}</td>
+                                <td class="py-3.5 px-5 text-slate-700 font-medium">{{ v.request.patient_name }}</td>
+                                <td class="py-3.5 px-5">
+                                    <span class="bg-red-50 border border-red-200 text-red-700 font-extrabold text-xs px-2.5 py-1 rounded-lg">
+                                        {{ v.donor.blood_group|default:v.request.blood_group }}
+                                    </span>
+                                </td>
+                                <td class="py-3.5 px-5 text-slate-600 text-xs">{{ v.request.hospital_name }}</td>
+                                <td class="py-3.5 px-5">
+                                    <span class="bg-emerald-100 text-emerald-700 text-[11px] font-bold px-2.5 py-1 rounded-full">Verified</span>
+                                </td>
+                                <<td class="py-3.5 px-5 text-right space-x-1.5 whitespace-nowrap">
+                                    {% if v.proof_photo %}
+                                        <a href="{{ v.proof_photo.url }}" target="_blank" class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold px-3 py-1.5 rounded-lg hover:bg-emerald-100 transition">
+                                            Proof Photo
+                                        </a>
+                                    {% endif %}
+                                    <a href="{% url 'download_certificate' v.id %}" class="bg-slate-900 text-white text-xs font-bold px-3 py-1.5 rounded-lg hover:bg-slate-700 transition">
+                                        PDF
+                                    </a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="p-12 text-center">
+                <p class="text-sm font-bold text-slate-700">No verified donations yet</p>
+                <p class="text-xs text-slate-500 mt-1">Approved donations will appear here with downloadable certificates.</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- TAB 4: HOSPITAL'S OWN SOS REQUESTS -->
+    <div id="tab-panel-requests" class="hosp-tab-panel hidden bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-6 border-b border-slate-100 flex flex-wrap justify-between items-center gap-3">
+            <div>
+                <h2 class="text-lg font-extrabold text-slate-900">Hospital SOS Requests</h2>
+                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Track emergency blood requests raised by your hospital.</p>
+            </div>
+            <a href="{% url 'create_request' %}" class="bg-red-600 text-white text-xs font-bold px-4 py-2 rounded-xl hover:bg-red-700 transition">
+                + New SOS Request
+            </a>
+        </div>
+
+        {% if my_requests %}
+            <div class="p-6 space-y-4">
+                {% for req in my_requests %}
+                    <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/40">
+                        <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
+                            <div class="flex items-center gap-2">
+                                <span class="font-extrabold text-slate-900">{{ req.patient_name }}</span>
+                                <span class="bg-red-600 text-white text-xs font-bold px-2 py-0.5 rounded-md">{{ req.blood_group }}</span>
+                                <span class="text-xs text-slate-500">{{ req.hospital_name }}, {{ req.city }}</span>
+                            </div>
+                            <a href="{% url 'matched_donors' req.id %}" class="text-xs font-bold bg-white border border-slate-300 px-3 py-1.5 rounded-xl hover:bg-slate-100 transition">
+                                View Matched Donors
+                            </a>
+                        </div>
+                        {% if req.responses.all %}
+                            <div class="mt-3 pt-3 border-t border-slate-200/70 space-y-2">
+                                {% for r in req.responses.all %}
+                                    <div class="flex justify-between items-center text-xs">
+                                        <span>Donor: <strong class="text-slate-900">{{ r.donor.user.username }}</strong> ({{ r.donor.phone }})</span>
+                                        <span class="font-bold {% if r.status == 'donated' %}text-emerald-700{% elif r.status == 'pending' %}text-amber-600{% else %}text-slate-600{% endif %}">
+                                            {{ r.get_status_display }}
+                                        </span>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <p class="text-xs text-slate-400 mt-2">Waiting for nearby donors to respond...</p>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="p-12 text-center">
+                <p class="text-sm font-bold text-slate-700">No SOS requests raised</p>
+                <p class="text-xs text-slate-500 mt-1">Use the "+ Raise SOS" button to broadcast an urgent requirement to nearby donors.</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <script>
+        function switchHospitalTab(tabName) {
+            document.querySelectorAll('.hosp-tab-panel').forEach(p => p.classList.add('hidden'));
+            document.getElementById('tab-panel-' + tabName).classList.remove('hidden');
+
+            document.querySelectorAll('.hosp-tab-btn').forEach(btn => {
+                btn.classList.remove('bg-slate-900', 'text-white');
+                btn.classList.add('text-slate-600', 'hover:bg-slate-100');
+            });
+            const activeBtn = document.getElementById('tab-btn-' + tabName);
+            activeBtn.classList.add('bg-slate-900', 'text-white');
+            activeBtn.classList.remove('text-slate-600', 'hover:bg-slate-100');
+        }
+
+        function recalcTotalUnits() {
+            let total = 0;
+            document.querySelectorAll('.stock-unit-input').forEach(inp => {
+                const val = parseInt(inp.value, 10);
+                if (!isNaN(val) && val > 0) total += val;
+            });
+            const counter = document.getElementById('totalUnitsCount');
+            if (counter) counter.textContent = total;
+        }
+
+        document.addEventListener('DOMContentLoaded', recalcTotalUnits);
+    </script>
+{% endif %}
+
+<!-- ========================================================= -->
+<!-- 2. DONOR DASHBOARD                                        -->
+<!-- ========================================================= -->
+{% if profile.role == 'donor' %}
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-xs text-slate-500 font-semibold">Availability Status</p>
+            <p class="text-lg font-extrabold mt-1 {% if not donor_status or donor_status.is_eligible_today %}text-emerald-600{% else %}text-amber-600{% endif %}">
+                {% if not donor_status or donor_status.is_eligible_today %}Ready to Donate{% else %}In 90-Day Cooldown{% endif %}
+            </p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-xs text-slate-500 font-semibold">Total Donations</p>
+            <p class="text-lg font-extrabold text-slate-900 mt-1">{{ donor_status.total_donations|default:"0" }}</p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-xs text-slate-500 font-semibold">Next Eligible Date</p>
+            <p class="text-lg font-extrabold text-slate-900 mt-1">{{ donor_status.next_eligible_date|default:"Eligible Now" }}</p>
+        </div>
+    </div>
+
+    <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm mb-8">
+        <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+            <h2 class="text-lg font-extrabold text-slate-900">My Donation Activity</h2>
+            <a href="{% url 'active_requests' %}" class="text-xs font-bold text-red-600 bg-red-50 border border-red-200 px-3.5 py-2 rounded-xl hover:bg-red-100 transition">
+                Browse Live Requests &rarr;
+            </a>
+        </div>
+
+        {% if my_responses %}
+            <div class="space-y-3">
+                {% for resp in my_responses %}
+                    <div class="p-4 rounded-2xl border border-slate-200 flex flex-wrap justify-between items-center gap-4">
+                        <div>
+                            <p class="font-bold text-slate-900">
+                                {{ resp.request.patient_name }}
+                                <span class="text-xs bg-red-100 text-red-700 font-bold px-2 py-0.5 rounded-md ml-1">{{ resp.request.blood_group }}</span>
+                            </p>
+                            <p class="text-xs text-slate-500 mt-0.5">{{ resp.request.hospital_name }}, {{ resp.request.city }} &bull; Status: <strong>{{ resp.get_status_display }}</strong></p>
+                        </div>
+                        <div>
+                            {% if resp.status == 'accepted' %}
+                                <a href="{% url 'mark_donated' resp.id %}" class="bg-emerald-600 text-white text-xs font-bold px-4 py-2 rounded-xl hover:bg-emerald-700 transition">
+                                    Mark as Donated
+                                </a>
+                            {% elif resp.status == 'pending' %}
+                                <span class="bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1.5 rounded-xl">
+                                    Pending Hospital Verification
+                                </span>
+                            {% elif resp.status == 'donated' %}
+                                <a href="{% url 'download_certificate' resp.id %}" class="bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-xl hover:bg-slate-700 transition">
+                                    Download PDF Certificate
+                                </a>
+                            {% elif resp.status == 'declined' %}
+                                <span class="bg-red-100 text-red-700 text-xs font-bold px-3 py-1.5 rounded-xl">
+                                    Rejected by Hospital
+                                </span>
+                            {% elif resp.status == 'admin_pending' %}
+                                <span class="bg-purple-100 text-purple-800 text-xs font-bold px-3 py-1.5 rounded-xl">
+                                    Proof Uploaded &bull; Pending Admin Approval
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="p-8 text-center bg-slate-50/70 rounded-2xl border border-dashed border-slate-200">
+                <p class="text-sm font-bold text-slate-700">No donation activity yet</p>
+                <p class="text-xs text-slate-500 mt-1">Check active emergency blood requests near you on the <a href="{% url 'active_requests' %}" class="text-red-600 font-bold underline">Live Map</a>.</p>
+            </div>
+        {% endif %}
+    </div>
+{% endif %}
+
+<!-- ========================================================= -->
+<!-- 3. REQUESTER DASHBOARD (STATS + TABBED VIEW)              -->
+<!-- ========================================================= -->
+{% if profile.role == 'requester' %}
+    <!-- 3 Live Requester Stat Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+        <button type="button" onclick="switchRequesterTab('active')" class="text-left bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-red-300 transition cursor-pointer">
+            <p class="text-xs text-slate-500 font-semibold">Active SOS Requests</p>
+            <p class="text-3xl font-extrabold text-red-600 mt-1">{{ my_requests|length }}</p>
+        </button>
+        <button type="button" onclick="switchRequesterTab('completed')" class="text-left bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-emerald-400 transition cursor-pointer">
+            <p class="text-xs text-slate-500 font-semibold">Completed Requests</p>
+            <p class="text-3xl font-extrabold text-emerald-600 mt-1">{{ completed_requests|length }}</p>
+        </button>
+        <a href="{% url 'blood_stock_list' %}" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-blue-400 transition flex flex-col justify-between group">
+            <div class="flex justify-between items-center">
+                <p class="text-xs text-slate-500 font-semibold">Hospital Blood Banks</p>
+                <span class="text-xs font-bold text-slate-400 group-hover:text-blue-600 transition">&rarr;</span>
+            </div>
+            <p class="text-base font-extrabold text-blue-600 mt-2">Check Live Blood Stock</p>
+        </a>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="flex flex-wrap gap-2 mb-6 bg-white p-2 rounded-2xl border border-slate-200 shadow-sm">
+        <button type="button" id="req-tab-btn-active" onclick="switchRequesterTab('active')" class="req-tab-btn flex-1 sm:flex-none text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl bg-slate-900 text-white transition cursor-pointer flex items-center justify-center gap-2">
+            Active Requests
+            {% if my_requests %}
+                <span class="bg-red-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">{{ my_requests|length }}</span>
+            {% endif %}
+        </button>
+        <button type="button" id="req-tab-btn-completed" onclick="switchRequesterTab('completed')" class="req-tab-btn flex-1 sm:flex-none text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+            Completed Requests ({{ completed_requests|length }})
+        </button>
+    </div>
+
+    <!-- TAB 1: ACTIVE SOS REQUESTS -->
+    <div id="req-tab-panel-active" class="req-tab-panel bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-6 border-b border-slate-100 flex flex-wrap justify-between items-center gap-3">
+            <div>
+                <h2 class="text-lg font-extrabold text-slate-900">Active Emergency Requests</h2>
+                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Track live donor responses and contact matched donors directly.</p>
+            </div>
+            <a href="{% url 'create_request' %}" class="bg-red-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl hover:bg-red-700 shadow-sm transition">
+                + Raise New SOS
+            </a>
+        </div>
+
+        {% if my_requests %}
+            <div class="p-6 space-y-4">
+                {% for req in my_requests %}
+                    <div class="p-5 rounded-2xl border border-slate-200 bg-slate-50/50 hover:border-slate-300 transition">
+                        <div class="flex flex-wrap justify-between items-start gap-3 mb-3">
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="font-extrabold text-slate-900 text-base">{{ req.patient_name }}</span>
+                                    <span class="bg-red-600 text-white text-xs font-extrabold px-2.5 py-0.5 rounded-lg">{{ req.blood_group }}</span>
+                                    <span class="text-xs font-bold text-slate-600 bg-white border border-slate-200 px-2.5 py-0.5 rounded-lg">{{ req.units_needed }} Unit{% if req.units_needed > 1 %}s{% endif %}</span>
+                                    {% if req.urgency == 'critical' %}
+                                        <span class="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-red-100 text-red-700">Critical</span>
+                                    {% elif req.urgency == 'urgent' %}
+                                        <span class="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Urgent</span>
+                                    {% else %}
+                                        <span class="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700">Normal</span>
+                                    {% endif %}
+                                </div>
+                                <p class="text-xs text-slate-500 mt-1">{{ req.hospital_name }}, {{ req.city }}</p>
+                            </div>
+                            <a href="{% url 'matched_donors' req.id %}" class="text-xs font-bold bg-white border border-slate-300 text-slate-800 px-3.5 py-2 rounded-xl hover:bg-slate-100 transition">
+                                View Matched Donors &rarr;
+                            </a>
+                        </div>
+
+                        {% if req.responses.all %}
+                            <div class="mt-3 pt-3 border-t border-slate-200/80 space-y-2">
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Donor Responses</p>
+                                {% for r in req.responses.all %}
+                                    <div class="bg-white p-3 rounded-xl border border-slate-200/80 flex flex-wrap justify-between items-center gap-2 text-xs">
+                                        <div class="flex items-center gap-3">
+                                            <span class="font-bold text-slate-900">{{ r.donor.user.username }}</span>
+                                            <a href="tel:{{ r.donor.phone }}" class="text-blue-600 font-bold hover:underline">
+                                                Call: {{ r.donor.phone }}
+                                            </a>
+                                        </div>
+                                        <div>
+                                            {% if r.status == 'donated' %}
+                                                <span class="bg-emerald-100 text-emerald-700 font-bold px-2.5 py-1 rounded-full">Verified &amp; Donated</span>
+                                            {% elif r.status == 'admin_pending' %}
+                                                <span class="bg-purple-100 text-purple-800 font-bold px-2.5 py-1 rounded-full">Pending Admin Approval</span>
+                                            {% elif r.status == 'pending' %}
+                                                <span class="bg-amber-100 text-amber-800 font-bold px-2.5 py-1 rounded-full">Pending Hospital Proof</span>
+                                            {% elif r.status == 'declined' %}
+                                                <span class="bg-red-100 text-red-700 font-bold px-2.5 py-1 rounded-full">Declined</span>
+                                            {% else %}
+                                                <span class="bg-blue-100 text-blue-700 font-bold px-2.5 py-1 rounded-full">{{ r.get_status_display }}</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="mt-3 pt-3 border-t border-slate-200/80">
+                                <p class="text-xs text-slate-400">Waiting for nearby donors to accept this request...</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="p-12 text-center">
+                <p class="text-sm font-bold text-slate-700">No active blood requests</p>
+                <p class="text-xs text-slate-500 mt-1 mb-4">Need blood urgently? Raise an SOS request to alert nearby matching donors.</p>
+                <a href="{% url 'create_request' %}" class="inline-block bg-red-600 text-white text-xs font-bold px-5 py-2.5 rounded-xl hover:bg-red-700 transition">
+                    + Raise SOS Request
+                </a>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- TAB 2: COMPLETED REQUESTS -->
+    <div id="req-tab-panel-completed" class="req-tab-panel hidden bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-6 border-b border-slate-100 flex flex-wrap justify-between items-center gap-3">
+            <div>
+                <h2 class="text-lg font-extrabold text-slate-900">Completed Blood Requests</h2>
+                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Fulfilled requests with verified donations. Need blood again? Raise a new request.</p>
+            </div>
+            <a href="{% url 'create_request' %}" class="bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-xl hover:bg-slate-800 transition">
+                + Raise New Request
+            </a>
+        </div>
+
+        {% if completed_requests %}
+            <div class="divide-y divide-slate-100">
+                {% for req in completed_requests %}
+                    <div class="p-5 hover:bg-slate-50/70 transition flex flex-wrap justify-between items-center gap-4">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-extrabold text-slate-900 text-base">{{ req.patient_name }}</span>
+                                <span class="bg-red-50 border border-red-200 text-red-700 text-xs font-extrabold px-2.5 py-0.5 rounded-lg">{{ req.blood_group }}</span>
+                                <span class="bg-emerald-100 text-emerald-800 text-[11px] font-bold px-2.5 py-0.5 rounded-full">Completed</span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-1">{{ req.hospital_name }}, {{ req.city }}</p>
+                            {% for r in req.responses.all %}
+                                {% if r.status == 'donated' %}
+                                    <p class="text-xs text-emerald-700 font-semibold mt-1">
+                                        Fulfilled by Donor: {{ r.donor.user.username }} ({{ r.donor.phone }})
+                                    </p>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                        <span class="text-xs font-semibold text-slate-400">{{ req.created_at|date:"d M Y" }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="p-12 text-center">
+                <p class="text-sm font-bold text-slate-700">No completed requests yet</p>
+                <p class="text-xs text-slate-500 mt-1">Once a donation is verified by the hospital and admin, your request will automatically move here.</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <script>
+        function switchRequesterTab(tabName) {
+            document.querySelectorAll('.req-tab-panel').forEach(p => p.classList.add('hidden'));
+            document.getElementById('req-tab-panel-' + tabName).classList.remove('hidden');
+
+            document.querySelectorAll('.req-tab-btn').forEach(btn => {
+                btn.classList.remove('bg-slate-900', 'text-white');
+                btn.classList.add('text-slate-600', 'hover:bg-slate-100');
+            });
+            const activeBtn = document.getElementById('req-tab-btn-' + tabName);
+            activeBtn.classList.add('bg-slate-900', 'text-white');
+            activeBtn.classList.remove('text-slate-600', 'hover:bg-slate-100');
+        }
+    </script>
+{% endif %}
+
+{% endblock %}

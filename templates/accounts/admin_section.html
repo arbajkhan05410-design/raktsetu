@@ -1,0 +1,202 @@
+{% extends 'base.html' %}
+{% block title %}{{ page_title }} — RaktSetu Admin{% endblock %}
+{% block content %}
+
+<!-- Top Header + Back Button -->
+<div class="flex flex-wrap justify-between items-center gap-4 mb-6">
+    <div>
+        <a href="{% url 'admin_dashboard' %}" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-red-600 mb-2 transition">
+            &larr; Back to Admin Dashboard
+        </a>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">{{ page_title }}</h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">{{ page_subtitle }}</p>
+    </div>
+
+    <div class="flex items-center gap-3 w-full sm:w-auto">
+        <input
+            type="text"
+            id="sectionSearchInput"
+            onkeyup="filterSectionTable()"
+            placeholder="Search name, city, blood group..."
+            class="w-full sm:w-64 bg-white border border-slate-300 rounded-xl px-4 py-2.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-red-500"
+        >
+        <span class="bg-slate-900 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl whitespace-nowrap">
+            {{ items|length }} Records
+        </span>
+    </div>
+</div>
+
+<!-- Dedicated Section Table -->
+<div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+    {% if items %}
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            {% if section == 'pending' %}
+                <thead><tr class="bg-slate-50 text-[11px] uppercase text-slate-500 border-b"><th class="py-3.5 px-5">Hospital</th><th class="py-3.5 px-5">City</th><th class="py-3.5 px-5">Contact</th><th class="py-3.5 px-5 text-right">Actions</th></tr></thead>
+                <tbody class="divide-y divide-slate-100 text-sm">
+                    {% for hosp in items %}
+                    <tr class="searchable-row hover:bg-slate-50">
+                        <td class="py-3.5 px-5 font-bold text-slate-900">{{ hosp.user.username }}</td>
+                        <td class="py-3.5 px-5 text-slate-600">{{ hosp.city }}</td>
+                        <td class="py-3.5 px-5 text-xs"><div class="font-semibold">{{ hosp.phone }}</div><div class="text-slate-400">{{ hosp.user.email }}</div></td>
+                        <td class="py-3.5 px-5 text-right whitespace-nowrap space-x-2">
+                            <a href="{% url 'approve_hospital' hosp.user.id %}" class="bg-emerald-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg hover:bg-emerald-700">Approve</a>
+                            <a href="{% url 'reject_hospital' hosp.user.id %}" class="bg-red-100 text-red-700 text-xs font-bold px-3 py-1.5 rounded-lg hover:bg-red-200">Reject</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            {% elif section == 'certificates' %}
+                <thead>
+                    <tr class="bg-slate-50 text-[11px] uppercase text-slate-500 border-b">
+                        <th class="py-3.5 px-5">Donor</th>
+                        <th class="py-3.5 px-5">Patient &amp; Blood</th>
+                        <th class="py-3.5 px-5">Hospital &amp; City</th>
+                        <th class="py-3.5 px-5">Proof Photo</th>
+                        <th class="py-3.5 px-5 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-sm">
+                    {% for item in items %}
+                    <tr class="searchable-row hover:bg-slate-50">
+                        <td class="py-3.5 px-5">
+                            <div class="font-bold text-slate-900">{{ item.donor.user.username }}</div>
+                            <div class="text-[11px] text-slate-400">{{ item.donor.phone }}</div>
+                        </td>
+                        <td class="py-3.5 px-5">
+                            <span class="font-semibold text-slate-800">{{ item.request.patient_name }}</span>
+                            <span class="bg-red-50 border border-red-200 text-red-700 font-extrabold text-xs px-2 py-0.5 rounded-md ml-1">
+                                {{ item.donor.blood_group|default:item.request.blood_group }}
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-5 text-slate-600 text-xs">{{ item.request.hospital_name }}, {{ item.request.city }}</td>
+                        <td class="py-3.5 px-5">
+                            {% if item.proof_photo %}
+                                <a href="{{ item.proof_photo.url }}" target="_blank" class="inline-flex items-center gap-2 group">
+                                    <img src="{{ item.proof_photo.url }}" alt="Donation Proof" class="w-12 h-12 object-cover rounded-lg border border-slate-200 group-hover:scale-105 transition">
+                                    <span class="text-xs font-bold text-blue-600 underline">View Full</span>
+                                </a>
+                            {% else %}
+                                <span class="text-xs text-red-500 font-semibold">No Photo</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-3.5 px-5 text-right whitespace-nowrap space-x-2">
+                            <a href="{% url 'admin_approve_donation' item.id %}" class="bg-emerald-600 text-white text-xs font-bold px-3.5 py-2 rounded-lg hover:bg-emerald-700 transition">
+                                Approve Certificate
+                            </a>
+                            <a href="{% url 'admin_reject_donation' item.id %}" class="bg-red-100 text-red-700 text-xs font-bold px-3 py-2 rounded-lg hover:bg-red-200 transition">
+                                Reject
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            {% elif section == 'verified' %}
+                <thead><tr class="bg-slate-50 text-[11px] uppercase text-slate-500 border-b"><th class="py-3.5 px-5">Hospital</th><th class="py-3.5 px-5">City</th><th class="py-3.5 px-5">Phone</th><th class="py-3.5 px-5">Status</th><th class="py-3.5 px-5 text-right">Action</th></tr></thead>
+                <tbody class="divide-y divide-slate-100 text-sm">
+                    {% for hosp in items %}
+                    <tr class="searchable-row hover:bg-slate-50">
+                        <td class="py-3.5 px-5 font-bold text-slate-900">{{ hosp.user.username }}</td>
+                        <td class="py-3.5 px-5 text-slate-600">{{ hosp.city }}</td>
+                        <td class="py-3.5 px-5 text-slate-600">{{ hosp.phone }}</td>
+                        <td class="py-3.5 px-5"><span class="bg-emerald-100 text-emerald-700 text-[11px] font-bold px-2.5 py-1 rounded-full">Verified</span></td>
+                        <td class="py-3.5 px-5 text-right"><a href="{% url 'block_hospital' hosp.user.id %}" class="text-xs text-red-600 border border-red-200 px-3 py-1.5 rounded-lg hover:bg-red-50 font-semibold">Block Access</a></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            {% elif section == 'donors' %}
+                <thead><tr class="bg-slate-50 text-[11px] uppercase text-slate-500 border-b"><th class="py-3.5 px-5">Donor</th><th class="py-3.5 px-5">Blood</th><th class="py-3.5 px-5">City</th><th class="py-3.5 px-5">Phone</th><th class="py-3.5 px-5">Donations</th><th class="py-3.5 px-5">Status</th></tr></thead>
+                <tbody class="divide-y divide-slate-100 text-sm">
+                    {% for donor in items %}
+                    <tr class="searchable-row hover:bg-slate-50">
+                        <td class="py-3.5 px-5"><div class="font-bold text-slate-900">{{ donor.user.username }}</div><div class="text-[11px] text-slate-400">{{ donor.user.email }}</div></td>
+                        <td class="py-3.5 px-5"><span class="bg-red-50 border border-red-200 text-red-700 font-extrabold text-xs px-2.5 py-1 rounded-lg">{{ donor.blood_group|default:"N/A" }}</span></td>
+                        <td class="py-3.5 px-5 text-slate-600">{{ donor.city }}</td>
+                        <td class="py-3.5 px-5 text-slate-600">{{ donor.phone }}</td>
+                        <td class="py-3.5 px-5 font-bold">{% if donor.donor_status %}{{ donor.donor_status.total_donations }}{% else %}0{% endif %}</td>
+                        <td class="py-3.5 px-5 whitespace-nowrap">
+                            {% if donor.donor_status and not donor.donor_status.is_eligible_today %}
+                                <span class="bg-amber-100 text-amber-800 text-[11px] font-bold px-2.5 py-1 rounded-full">Cooldown ({{ donor.donor_status.next_eligible_date }})</span>
+                            {% else %}
+                                <span class="bg-emerald-100 text-emerald-700 text-[11px] font-bold px-2.5 py-1 rounded-full">Available</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            {% elif section == 'requesters' %}
+                <thead><tr class="bg-slate-50 text-[11px] uppercase text-slate-500 border-b"><th class="py-3.5 px-5">Requester</th><th class="py-3.5 px-5">City</th><th class="py-3.5 px-5">Phone</th><th class="py-3.5 px-5">Requests Raised</th></tr></thead>
+                <tbody class="divide-y divide-slate-100 text-sm">
+                    {% for req_user in items %}
+                    <tr class="searchable-row hover:bg-slate-50">
+                        <td class="py-3.5 px-5"><div class="font-bold text-slate-900">{{ req_user.user.username }}</div><div class="text-[11px] text-slate-400">{{ req_user.user.email }}</div></td>
+                        <td class="py-3.5 px-5 text-slate-600">{{ req_user.city }}</td>
+                        <td class="py-3.5 px-5 text-slate-600">{{ req_user.phone }}</td>
+                        <td class="py-3.5 px-5"><span class="bg-blue-50 border border-blue-200 text-blue-700 font-bold text-xs px-2.5 py-1 rounded-lg">{{ req_user.blood_requests.count }} Requests</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            {% elif section == 'completed' %}
+                <thead><tr class="bg-slate-50 text-[11px] uppercase text-slate-500 border-b"><th class="py-3.5 px-5">Donor</th><th class="py-3.5 px-5">Patient</th><th class="py-3.5 px-5">Blood</th><th class="py-3.5 px-5">Hospital &amp; City</th><th class="py-3.5 px-5">Date</th><th class="py-3.5 px-5 text-right">Proof &amp; Certificate</th></tr></thead>
+                <tbody class="divide-y divide-slate-100 text-sm">
+                    {% for item in items %}
+                    <tr class="searchable-row hover:bg-slate-50">
+                        <td class="py-3.5 px-5"><div class="font-bold text-slate-900">{{ item.donor.user.username }}</div><div class="text-[11px] text-slate-400">{{ item.donor.phone }}</div></td>
+                        <td class="py-3.5 px-5 font-semibold text-slate-800">{{ item.request.patient_name }}</td>
+                        <td class="py-3.5 px-5"><span class="bg-red-50 border border-red-200 text-red-700 font-extrabold text-xs px-2.5 py-1 rounded-lg">{{ item.donor.blood_group|default:item.request.blood_group }}</span></td>
+                        <td class="py-3.5 px-5 text-slate-600">{{ item.request.hospital_name }}, {{ item.request.city }}</td>
+                        <td class="py-3.5 px-5 text-xs text-slate-500">{{ item.responded_at|date:"d M Y" }}</td>
+                        <td class="py-3.5 px-5 text-right whitespace-nowrap space-x-1.5">
+                            {% if item.proof_photo %}
+                                <a href="{{ item.proof_photo.url }}" target="_blank" class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold px-3 py-1.5 rounded-lg hover:bg-emerald-100 transition">Proof Photo</a>
+                            {% endif %}
+                            <a href="{% url 'download_certificate' item.id %}" class="bg-slate-900 text-white text-xs font-bold px-3 py-1.5 rounded-lg hover:bg-slate-700 transition">Download PDF</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            {% elif section == 'emergency' or section == 'normal' %}
+                <thead><tr class="bg-slate-50 text-[11px] uppercase text-slate-500 border-b"><th class="py-3.5 px-5">Patient</th><th class="py-3.5 px-5">Blood</th><th class="py-3.5 px-5">Units</th><th class="py-3.5 px-5">Hospital &amp; City</th><th class="py-3.5 px-5">Urgency</th><th class="py-3.5 px-5">Status</th></tr></thead>
+                <tbody class="divide-y divide-slate-100 text-sm">
+                    {% for req in items %}
+                    <tr class="searchable-row hover:bg-slate-50">
+                        <td class="py-3.5 px-5 font-bold text-slate-900">{{ req.patient_name }}</td>
+                        <td class="py-3.5 px-5"><span class="{% if section == 'emergency' %}bg-red-600{% else %}bg-slate-800{% endif %} text-white font-bold text-xs px-2.5 py-1 rounded-lg">{{ req.blood_group }}</span></td>
+                        <td class="py-3.5 px-5 font-semibold">{{ req.units_needed }}</td>
+                        <td class="py-3.5 px-5 text-slate-600">{{ req.hospital_name }}, {{ req.city }}</td>
+                        <td class="py-3.5 px-5">
+                            {% if req.urgency == 'critical' %}
+                                <span class="text-[11px] font-bold uppercase px-2.5 py-1 rounded-full bg-red-100 text-red-700">{{ req.get_urgency_display }}</span>
+                            {% elif req.urgency == 'urgent' %}
+                                <span class="text-[11px] font-bold uppercase px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">{{ req.get_urgency_display }}</span>
+                            {% else %}
+                                <span class="text-[11px] font-bold uppercase px-2.5 py-1 rounded-full bg-blue-100 text-blue-700">Normal</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-3.5 px-5"><span class="text-[11px] font-bold uppercase px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">{{ req.get_status_display }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            {% endif %}
+        </table>
+    </div>
+    {% else %}
+        <div class="p-10 text-center text-sm text-slate-500">No records found in this section.</div>
+    {% endif %}
+</div>
+
+<script>
+function filterSectionTable() {
+    const query = document.getElementById('sectionSearchInput').value.toLowerCase().trim();
+    document.querySelectorAll('.searchable-row').forEach(row => {
+        row.style.display = row.innerText.toLowerCase().includes(query) ? '' : 'none';
+    });
+}
+</script>
+{% endblock %}
