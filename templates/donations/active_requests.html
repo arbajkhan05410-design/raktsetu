@@ -74,8 +74,9 @@
     const defaultCenter = pins.length > 0 ? [pins[0].lat, pins[0].lon] : [23.8388, 79.4421];
     const map = L.map('live-map').setView(defaultCenter, pins.length > 0 ? 11 : 5);
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap'
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
     }).addTo(map);
 
     pins.forEach(p => {
