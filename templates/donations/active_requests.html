@@ -74,10 +74,10 @@
     const defaultCenter = pins.length > 0 ? [pins[0].lat, pins[0].lon] : [23.8388, 79.4421];
     const map = L.map('live-map').setView(defaultCenter, pins.length > 0 ? 11 : 5);
 
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
         maxZoom: 19,
-        attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
-    }).addTo(map);
+        attribution: 'Tiles &copy; Esri'
+   }).addTo(map);
 
     pins.forEach(p => {
         L.marker([p.lat, p.lon]).addTo(map)
